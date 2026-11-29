@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Nexus Tank Remastered</title>
+  <meta name="description" content="Nexus Tank Remastered — Pure pixel-art normal-mapped wave-defense tank shooter with 4×4 Bayer-dithered lighting, Voronoi destruction, real CC0 Foley audio, and wild Upgrade Spaghetti synergies." />
+  <meta name="theme-color" content="#181222" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Nexus Tank Remastered" />
+  <meta property="og:description" content="Defend the spinning cyan Nexus from waves of goofy foes with 66 chaotic Upgrade Spaghetti cards, Voronoi destruction, and 4×4 Bayer-dithered pixel lighting." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=1" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Compact Desktop-First Pixel-Beveled Tactical Sidebar (226px) -->
+    <aside class="sidebar" aria-label="Tactical HUD">
+      <header class="sb-brand">
+        <div class="sb-title-row">
+          <span class="sb-crystal" aria-hidden="true"></span>
+          <h1 class="sb-title">NEXUS TANK</h1>
+        </div>
+        <div class="sb-sub">REMASTERED · PIXEL ENGINE</div>
+      </header>
+
+      <section class="sb-panel">
+        <div class="sb-row sb-wave-head">
+          <strong id="hudWave">STANDBY</strong>
+          <span id="hudWaveState" class="sb-muted">Ready</span>
+        </div>
+        <div class="px-bar">
+          <div id="hudTimerBar" class="px-bar-fill fill-amber" style="width:100%"></div>
+        </div>
+        <div class="sb-row sb-tight">
+          <span id="hudCombo" class="sb-combo"></span>
+          <button id="hudRushBtn" type="button" class="px-btn px-btn-sm" disabled>Rush [Space]</button>
+        </div>
+      </section>
+
+      <section class="sb-panel">
+        <div class="sb-row">
+          <span class="sb-label">NEXUS HP</span>
+          <span id="hudShieldBadge" class="sb-shield"></span>
+          <strong id="hudNexusHp" class="sb-cyan">10 / 10</strong>
+        </div>
+        <div class="px-bar">
+          <div id="hudNexusFill" class="px-bar-fill fill-cyan" style="width:100%"></div>
+        </div>
+        <div class="sb-row sb-tight">
+          <span class="sb-label">DASH [SHIFT]</span>
+          <div class="px-bar px-bar-mini">
+            <div id="hudDashFill" class="px-bar-fill fill-green" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="sb-row sb-tight">
+          <span class="sb-label">COINS</span>
+          <strong id="hudCoins" class="sb-gold">0</strong>
+        </div>
+      </section>
+
+      <section class="sb-panel">
+        <div class="sb-label sb-mb">TANK TELEMETRY</div>
+        <div id="hudStatRow" class="stat-grid">
+          <span>DMG <b>1.0</b></span>
+          <span>SHOTS <b>1</b></span>
+          <span>ROF <b>2.3/s</b></span>
+          <span>SPD <b>98</b></span>
+        </div>
+      </section>
+
+      <section class="sb-panel sb-build-panel">
+        <div class="sb-label sb-mb">UPGRADE SPAGHETTI</div>
+        <div id="hudBuildList" class="build-list">
+          <div class="build-empty">No upgrades yet</div>
+        </div>
+      </section>
+
+      <!-- Pinned Compact Control Grid + Iconic Pull-Down Self-Destruct Lever -->
+      <footer class="sb-footer">
+        <div class="sb-tool-grid">
+          <button id="btnLamp" type="button" class="px-btn">Dusk [L]</button>
+          <button id="btnMute" type="button" class="px-btn">SFX On [M]</button>
+          <button id="btnBestiary" type="button" class="px-btn">Bestiary</button>
+          <button id="btnCodex" type="button" class="px-btn">Codex</button>
+          <button id="btnPause" type="button" class="px-btn sb-span2">Pause [P]</button>
+        </div>
+
+        <div class="lever-box">
+          <button id="leverHandle" type="button" class="lever-handle" title="Pull down to arm self-destruct & cash out Coins">
+            <span class="lever-track"><span class="lever-knob"></span></span>
+            <span id="leverStatus" class="lever-text">PULL LEVER TO ARM</span>
+          </button>
+          <button id="leverDetonate" type="button" class="px-btn px-btn-danger" hidden>DETONATE NEXUS</button>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Main Crisp Pixel-Art Fortress Arena Viewport -->
+    <main class="stage-wrap">
+      <div class="canvas-frame">
+        <canvas id="stage" width="480" height="360" aria-label="Nexus Tank Remastered game arena"></canvas>
+
+        <!-- Interactive Main Menu Overlay (over live animated courtyard battle!) -->
+        <section id="titleOverlay" class="overlay title-overlay" aria-label="Main Menu">
+          <div class="title-card">
+            <div class="title-kicker">ORIGINAL BY THEBANANABOY · PIXEL TOYBOX ENGINE</div>
+            <h2 class="title-logo">NEXUS TANK<br /><span>REMASTERED</span></h2>
+            <p class="title-tagline">Protect your best friend, the spinning cyan whirly thingy. Stack 66 wild upgrades and get gloriously OP.</p>
+
+            <div class="title-stats">
+              <span id="titleBest">BEST WAVE 0</span>
+              <span class="dot">·</span>
+              <span id="titleCoins" class="sb-gold">0 COINS</span>
+            </div>
+
+            <div id="arenaPickerWrap" class="arena-picker" hidden>
+              <label for="arenaPickerSelect">FORTRESS ARENA</label>
+              <select id="arenaPickerSelect" class="px-select"></select>
+            </div>
+
+            <div class="title-actions">
+              <button id="btnPlay" type="button" class="px-btn px-btn-primary px-btn-lg">DEPLOY TANK</button>
+              <div class="title-sub-grid">
+                <button id="btnShop" type="button" class="px-btn px-btn-gold">Heavy Shop</button>
+                <button id="btnFancy" type="button" class="px-btn px-btn-cyan">Fancy!</button>
+                <button id="btnTitleBestiary" type="button" class="px-btn">Bestiary</button>
+                <button id="btnTitleCodex" type="button" class="px-btn">Upgrade Codex</button>
+              </div>
+              <button id="btnHelp" type="button" class="px-btn px-btn-sm">Controls &amp; How to Play</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upgrade Spaghetti Draft Overlay -->
+        <section id="upgradeModal" class="overlay" hidden aria-label="Choose an Upgrade">
+          <div class="modal-sheet modal-wide">
+            <div class="modal-head">
+              <div>
+                <h2 id="upgradeBanner">CHOOSE ONE UPGRADE</h2>
+                <div class="modal-sub">Pick with mouse or press [1] [2] [3]</div>
+              </div>
+              <button id="btnReroll" type="button" class="px-btn px-btn-gold">REROLL</button>
+            </div>
+            <div id="upgradeCards" class="upg-grid"></div>
+          </div>
+        </section>
+
+        <!-- Secret 1000+ HP PvZ-Style Parchment Note Overlay! -->
+        <section id="noteModal" class="overlay" hidden aria-label="Mysterious Note">
+          <div class="parchment-note">
+            <div class="note-body">
+              <p class="note-line">Hallo,</p>
+              <p class="note-line note-big">1000+ HP? pfft!</p>
+              <p class="note-line">gud Luck!</p>
+              <p class="note-sig">sincerely, — ( •_• )</p>
+            </div>
+            <button id="btnNoteAccept" type="button" class="px-btn px-btn-danger">BRING IT ON!</button>
+          </div>
+        </section>
+
+        <!-- Pause Overlay -->
+        <section id="pauseModal" class="overlay" hidden aria-label="Paused">
+          <div class="modal-sheet modal-compact">
+            <h2>PAUSED</h2>
+            <p class="modal-sub">Take a breather before the next swarm.</p>
+            <div class="modal-actions">
+              <button id="btnResume" type="button" class="px-btn px-btn-primary">Resume [P]</button>
+              <button id="btnPauseMenu" type="button" class="px-btn">Main Menu</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Game Over & Animated Coin Tally Overlay -->
+        <section id="gameoverModal" class="overlay" hidden aria-label="Game Over">
+          <div class="modal-sheet modal-compact">
+            <div class="go-kicker">THE NEXUS SHATTERED!</div>
+            <h2 id="goWave" class="go-wave">WAVE 1</h2>
+            <div class="go-stats">
+              <div><span>ENEMIES SHATTERED</span><strong id="goKills">0</strong></div>
+              <div><span>COINS EARNED</span><strong id="goCoinsEarned" class="sb-gold">+0</strong></div>
+              <div><span>BANKED COINS</span><strong id="goTotalCoins" class="sb-gold">0</strong></div>
+            </div>
+            <div class="modal-actions">
+              <button id="btnRetry" type="button" class="px-btn px-btn-primary">Deploy Again</button>
+              <button id="btnGoShop" type="button" class="px-btn px-btn-gold">Heavy Shop</button>
+              <button id="btnGoMenu" type="button" class="px-btn">Main Menu</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Heavy Upgrades Permanent Coin Shop Modal -->
+  <div id="shopModal" class="full-modal" hidden role="dialog" aria-label="Heavy Upgrades Shop">
+    <div class="modal-sheet modal-scroll">
+      <div class="modal-head">
+        <div>
+          <h2>HEAVY UPGRADES SHOP</h2>
+          <div class="modal-sub">Permanent unlocks saved across every run</div>
+        </div>
+        <div class="modal-head-right">
+          <strong id="shopCoins" class="sb-gold shop-coin-pill">0 COINS</strong>
+          <button id="btnShopClose" type="button" class="px-btn">Close</button>
+        </div>
+      </div>
+
+      <div id="paintPickerWrap" class="paint-wrap" hidden>
+        <div class="sb-label">RAINBLOW LOAD — TANK FINISH</div>
+        <div id="paintSwatches" class="paint-swatches"></div>
+      </div>
+
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- Bestiary Modal -->
+  <div id="bestiaryModal" class="full-modal" hidden role="dialog" aria-label="Enemy Bestiary">
+    <div class="modal-sheet modal-scroll">
+      <div class="modal-head">
+        <div>
+          <h2>ENEMY BESTIARY</h2>
+          <div id="bestiarySub" class="modal-sub">0 / 29 ENCOUNTERED</div>
+        </div>
+        <button id="btnBestiaryClose" type="button" class="px-btn">Close</button>
+      </div>
+      <div id="bestiaryGrid" class="dex-grid"></div>
+    </div>
+  </div>
+
+  <!-- Upgrade Codex Modal -->
+  <div id="codexModal" class="full-modal" hidden role="dialog" aria-label="Upgrade Codex">
+    <div class="modal-sheet modal-scroll">
+      <div class="modal-head">
+        <div>
+          <h2>UPGRADE CODEX</h2>
+          <div id="codexSub" class="modal-sub">0 / 66 DISCOVERED</div>
+        </div>
+        <button id="btnCodexClose" type="button" class="px-btn">Close</button>
+      </div>
+      <div id="codexGrid" class="dex-grid"></div>
+    </div>
+  </div>
+
+  <!-- Controls & Help Modal -->
+  <div id="helpModal" class="full-modal" hidden role="dialog" aria-label="How to Play">
+    <div class="modal-sheet modal-compact">
+      <div class="modal-head">
+        <h2>CONTROLS &amp; FIELD MANUAL</h2>
+        <button id="btnHelpClose" type="button" class="px-btn">Close</button>
+      </div>
+      <ul class="help-list">
+        <li><b>WASD / Arrows</b> — Drive your normal-mapped tank across the fortress.</li>
+        <li><b>Mouse + Hold Left-Click</b> — Aim turret and fire (or hold to charge with <i>Charge Shot</i>).</li>
+        <li><b>Shift</b> — Tactical Dash! Great for dodging and ramming bullet-immune <i>Bugs</i> &amp; <i>Superbugs</i>.</li>
+        <li><b>Space</b> — Skip inter-wave countdown (or cursor-blink teleport once you draft <i>Unpossible!</i>).</li>
+        <li><b>[1] [2] [3]</b> — Quick-pick Upgrade Spaghetti cards between waves.</li>
+        <li><b>[L]</b> — Toggle Moody Dusk lighting vs. Bright Courtyard. <b>[M]</b> Mute SFX. <b>[P]</b> Pause.</li>
+        <li><b>Secret Tip:</b> Watch out for Armored Bugs (ram or blast them!), Superbugs (RAM ONLY!), Milestone Bosses every 10 waves, and what happens if your Nexus ever passes <b>1000+ HP</b>...</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="js/sfx.js?v=1"></script>
+  <script src="js/spatial.js?v=1"></script>
+  <script src="js/lighting.js?v=1"></script>
+  <script src="js/sprites.js?v=1"></script>
+  <script src="js/destruction.js?v=1"></script>
+  <script src="js/data.js?v=1"></script>
+  <script src="js/game.js?v=1"></script>
+</body>
+</html>
